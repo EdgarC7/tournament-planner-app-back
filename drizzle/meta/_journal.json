@@ -1,0 +1,20 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1796075480151,
+      "tag": "0000_dry_shard",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796875429029,
+      "tag": "0001_itf_tournament_fields",
+      "breakpoints": true
+    }
+  ]
+}
