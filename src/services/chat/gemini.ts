@@ -11,7 +11,7 @@ let client: GoogleGenAI | undefined;
 // z.toJSONSchema() agrega `$schema` y un `pattern` largo para las fechas ISO.
 // Se quitan por precaución (no se verificó si Gemini los acepta); Zod vuelve a
 // validar la respuesta después, así que no se pierde ninguna garantía.
-function cleanSchema(value: unknown): unknown {
+export function cleanSchema(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(cleanSchema);
   if (value && typeof value === "object") {
     return Object.fromEntries(

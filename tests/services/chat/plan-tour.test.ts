@@ -49,6 +49,9 @@ function setup(options: { interpreted?: TourRequest; tournaments?: CatalogTourna
 
 const ids = (events: { id: string }[]) => events.map((e) => e.id);
 
+// The default request covers this range, so most messages end with it.
+const range = "between 2027-02-01 and 2027-04-30";
+
 // ---------- Tests ----------
 
 describe("planTour", () => {
@@ -102,7 +105,7 @@ describe("planTour", () => {
 
       const result = await planTour({ message: "anything" }, deps);
 
-      assert.equal(result.message, "2 tournaments between 2027-02-01 and 2027-04-30 (M15, Clay, Europe).");
+      assert.equal(result.message, `2 tournaments ${range} (M15, Clay, Europe).`);
     });
   });
 
@@ -148,33 +151,113 @@ describe("planTour", () => {
       assert.deepEqual(result.request, interpreted); // the app can keep it so the user can adjust
       assert.equal(
         result.message,
-        "No tournaments match between 2027-02-01 and 2027-04-30 (Grass). Try a wider date range or fewer filters.",
+        `No tournaments match ${range} (Grass). Try a wider date range or fewer filters.`,
       );
     });
 
-    it("reports how many fit when overlapping dates leave fewer than requested", async () => {
+    it("uses the singular when exactly one tournament was requested and found", async () => {
       const { deps } = setup({
-        interpreted: request({ count: 4 }),
-        tournaments: [
-          tournament("A", "2027-03-01", "2027-03-07"),
-          tournament("B", "2027-03-05", "2027-03-10"), // overlaps A
-          tournament("C", "2027-03-20", "2027-03-24"),
-        ],
+        interpreted: request({ count: 1 }),
+        tournaments: [tournament("A", "2027-03-02", "2027-03-06")],
       });
 
       const result = await planTour({ message: "anything" }, deps);
 
-      assert.deepEqual(ids(result.tournaments), ["A", "C"]);
-      assert.equal(result.candidateCount, 3);
-      assert.equal(
-        result.message,
-        "2 of 4 requested tournaments fit without overlapping dates between 2027-02-01 and 2027-04-30.",
-      );
+      assert.equal(result.message, `1 tournament ${range}.`);
     });
 
-    // Known gap: when the catalog itself has fewer tournaments than requested, the message
-    // above blames overlapping dates. Enable this test once describe() uses candidateCount.
-    it.todo("blames the catalog, not overlapping dates, when there are fewer candidates than requested");
+    describe("when fewer tournaments than requested are returned", () => {
+      it("blames the catalog when it has fewer matches than requested", async () => {
+        const { deps } = setup({
+          interpreted: request({ count: 4 }),
+          tournaments: [
+            tournament("A", "2027-03-02", "2027-03-06"),
+            tournament("B", "2027-03-10", "2027-03-14"),
+          ],
+        });
+
+        const result = await planTour({ message: "anything" }, deps);
+
+        assert.deepEqual(ids(result.tournaments), ["A", "B"]);
+        assert.equal(result.candidateCount, 2);
+        assert.equal(result.message, `Only 2 tournaments found ${range}. Try a wider date range or fewer filters.`);
+      });
+
+      it("uses the singular when the catalog has a single match", async () => {
+        const { deps } = setup({
+          interpreted: request({ count: 4 }),
+          tournaments: [tournament("A", "2027-03-02", "2027-03-06")],
+        });
+
+        const result = await planTour({ message: "anything" }, deps);
+
+        assert.equal(result.message, `Only 1 tournament found ${range}. Try a wider date range or fewer filters.`);
+      });
+
+      it("blames both when the catalog is short and some of its matches overlap", async () => {
+        const { deps } = setup({
+          interpreted: request({ count: 4 }),
+          tournaments: [
+            tournament("A", "2027-03-01", "2027-03-07"),
+            tournament("B", "2027-03-05", "2027-03-10"), // overlaps A
+            tournament("C", "2027-03-20", "2027-03-24"),
+          ],
+        });
+
+        const result = await planTour({ message: "anything" }, deps);
+
+        assert.deepEqual(ids(result.tournaments), ["A", "C"]);
+        assert.equal(result.candidateCount, 3);
+        assert.equal(result.message, `Only 3 tournaments found ${range}, and 2 of them fit without overlapping dates.`);
+      });
+
+      it("blames overlapping dates when the catalog has enough matches", async () => {
+        const { deps } = setup({
+          interpreted: request({ count: 3 }),
+          tournaments: [
+            tournament("A", "2027-03-01", "2027-03-07"),
+            tournament("B", "2027-03-05", "2027-03-10"), // overlaps A
+            tournament("C", "2027-03-20", "2027-03-24"),
+            tournament("D", "2027-03-22", "2027-03-26"), // overlaps C
+          ],
+        });
+
+        const result = await planTour({ message: "anything" }, deps);
+
+        assert.deepEqual(ids(result.tournaments), ["A", "C"]);
+        assert.equal(result.candidateCount, 4);
+        assert.equal(result.message, `2 of 3 requested tournaments fit without overlapping dates ${range}.`);
+      });
+
+      it("blames overlapping dates when the catalog has exactly as many matches as requested", async () => {
+        const { deps } = setup({
+          interpreted: request({ count: 2 }),
+          tournaments: [
+            tournament("A", "2027-03-01", "2027-03-07"),
+            tournament("B", "2027-03-05", "2027-03-10"), // overlaps A
+          ],
+        });
+
+        const result = await planTour({ message: "anything" }, deps);
+
+        assert.deepEqual(ids(result.tournaments), ["A"]);
+        assert.equal(result.message, `1 of 2 requested tournaments fit without overlapping dates ${range}.`);
+      });
+
+      it("keeps the active filters in these messages", async () => {
+        const { deps } = setup({
+          interpreted: request({ count: 4, surface: "Clay", continent: "Europe" }),
+          tournaments: [tournament("A", "2027-03-02", "2027-03-06")],
+        });
+
+        const result = await planTour({ message: "anything" }, deps);
+
+        assert.equal(
+          result.message,
+          `Only 1 tournament found ${range} (Clay, Europe). Try a wider date range or fewer filters.`,
+        );
+      });
+    });
   });
 
   describe("errors", () => {

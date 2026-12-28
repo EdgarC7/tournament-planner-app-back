@@ -5,6 +5,7 @@
   "main": "index.js",
   "scripts": {
     "test": "node --import tsx --test \"tests/**/*.test.ts\"",
+    "check": "tsc --noEmit && npm test",
     "dev": "tsx watch src/index.ts",
     "start": "tsx src/index.ts",
     "chat:tournaments": "tsx scripts/chat-cli.ts",
