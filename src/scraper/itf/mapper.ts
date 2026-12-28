@@ -25,6 +25,10 @@ function toDate(value: unknown, field: string, tournamentKey: string): string {
 
 export function toRow(t: ItfTournament): TournamentInsert {
   const url = t.tournamentLink ? new URL(t.tournamentLink, ITF_BASE) : null;
+  const continent = continentForCountryCode(t.hostNationCode);
+  if (t.hostNationCode && !continent) {
+    console.warn(`ITF: no continent for country code ${t.hostNationCode} (tournament ${t.tournamentKey})`);
+  }
 
   return {
     source: "ITF",
@@ -38,7 +42,7 @@ export function toRow(t: ItfTournament): TournamentInsert {
     city: t.location,
     countryCode: t.hostNationCode,
     countryName: t.hostNation,
-    continent: continentForCountryCode(t.hostNationCode),
+    continent,
     startDate: toDate(t.startDate, "startDate", t.tournamentKey),
     endDate: toDate(t.endDate, "endDate", t.tournamentKey),
     sourceUrl: url?.protocol === "https:" || url?.protocol === "http:" ? url.href : null,

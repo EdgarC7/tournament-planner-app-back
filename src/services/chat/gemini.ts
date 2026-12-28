@@ -1,17 +1,17 @@
 import { GoogleGenAI } from "@google/genai";
 
-// Misma firma que la función chat() de Ollama en interpret.ts:
-//   chat(system, input, format?) -> texto
-// Si se pasa `format` (JSON Schema), la respuesta es un JSON como texto.
+// Same signature as the Ollama chat() function in interpret.ts:
+//   chat(system, input, format?) -> text
+// When `format` (a JSON Schema) is passed, the answer is JSON returned as text.
 
-// El SDK lee la llave de la variable de entorno GEMINI_API_KEY.
-// El cliente se crea al usarlo, para que Ollama siga funcionando sin llave.
+// The SDK reads the key from the GEMINI_API_KEY environment variable.
+// The client is created on first use, so Ollama keeps working without a key.
 let client: GoogleGenAI | undefined;
 
-// z.toJSONSchema() agrega `$schema` y un `pattern` largo para las fechas ISO.
-// Se quitan por precaución (no se verificó si Gemini los acepta); Zod vuelve a
-// validar la respuesta después, así que no se pierde ninguna garantía.
-export function cleanSchema(value: unknown): unknown {
+// z.toJSONSchema() adds `$schema` and a long `pattern` for ISO dates.
+// They are removed as a precaution (it was not verified whether Gemini accepts them);
+// Zod validates the answer again afterwards, so no guarantee is lost.
+function cleanSchema(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(cleanSchema);
   if (value && typeof value === "object") {
     return Object.fromEntries(
@@ -37,8 +37,8 @@ export async function geminiChat(system: string, input: unknown, format?: object
       system_instruction: system,
       input: JSON.stringify(input),
       generation_config: {
-        temperature: 0, // prueba también sin esta línea y compara el puntaje
-        thinking_level: "low", // equivalente a think: false en Ollama
+        temperature: 0, // also try without this line and compare the score
+        thinking_level: "low", // equivalent to think: false in Ollama
       },
       ...(format
         ? {
