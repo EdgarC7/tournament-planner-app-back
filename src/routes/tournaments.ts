@@ -5,20 +5,7 @@ import { z } from "zod";
 import { db } from "../db";
 import { tournaments } from "../db/schema";
 import type { Env } from "../middleware/auth";
-
-export const tournamentFields = {
-  id: tournaments.id,
-  name: tournaments.name,
-  level: tournaments.level,
-  surface: tournaments.surface,
-  city: tournaments.city,
-  countryCode: tournaments.countryCode,
-  continent: tournaments.continent,
-  startDate: tournaments.startDate,
-  endDate: tournaments.endDate,
-  registrationDeadline: tournaments.registrationDeadline,
-  isActive: tournaments.isActive,
-};
+import { tournamentFields } from "../services/tournament-catalog"
 
 const querySchema = z
   .object({

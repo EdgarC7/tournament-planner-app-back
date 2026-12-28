@@ -6,6 +6,9 @@ import { cors } from "hono/cors";
 import { requireAuth, type Env } from "./middleware/auth";
 import schedule from "./routes/schedule";
 import tournaments from "./routes/tournaments";
+import { createChatRoute } from "./routes/chat";
+import { findTournaments } from "./services/tournament-catalog";
+import { HTTPException } from "hono/http-exception";
 
 // Run API_AUTH_MODE=mock npm run dev to test locally without signing in.
 // Leave it unset for Clerk, including when testing on a physical phone.
@@ -45,9 +48,11 @@ if (authMode === "mock") {
 }
 api.route("/tournaments", tournaments);
 api.route("/schedule", schedule);
+api.route("/chat", createChatRoute({ findTournaments }));
 app.route("/api", api);
 
 app.onError((error, c) => {
+  if (error instanceof HTTPException) return error.getResponse();
   console.error(error);
   return c.json({ error: "Internal server error" }, 500);
 });

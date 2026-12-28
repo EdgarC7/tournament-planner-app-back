@@ -2,7 +2,9 @@ import "dotenv/config";
 import { mkdir, writeFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
 import { cases, categories, type Case } from "./eval/cases";
-import { defaultRequest, errorMessage, interpretRequest, type TourRequest } from "./lib/interpret";
+import { errorMessage } from "../src/services/chat/http";
+import { interpretRequest } from "../src/services/chat/interpret";
+import { defaultRequest, type TourRequest } from "../src/services/chat/schema";
 
 type Mismatch = { field: string; expected: string | number | null; received: string | number | null };
 type Attempt = {
@@ -87,15 +89,15 @@ async function main() {
   }
   if (values.model !== undefined) {
     if (!values.model.trim()) throw new Error("--model must be a non-empty model name.");
-    process.env.OLLAMA_MODEL = values.model;
+    process.env.GEMINI_MODEL = values.model;
   }
   const selected = cases.filter(({ category }) => values.only === undefined || category === values.only);
   if (selected.length === 0) throw new Error(`--only must be one of ${categories.join(", ")}.`);
 
-  const model = process.env.OLLAMA_MODEL?.trim() || null;
+  const model = process.env.GEMINI_MODEL?.trim() || null;
   const timestamp = new Date().toISOString();
   const results: CaseResult[] = [];
-  console.log(`Evaluating ${model ?? "(OLLAMA_MODEL unset)"} on ${selected.length} cases, ${runs} run(s) per case.`);
+  console.log(`Evaluating ${model ?? "(GEMINI_MODEL unset)"} on ${selected.length} cases, ${runs} run(s) per case.`);
   for (const test of selected) {
     const current = test.current ?? defaultRequest;
     const attempts: Attempt[] = [];

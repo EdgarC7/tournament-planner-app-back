@@ -1,4 +1,4 @@
-import { defaultRequest, type TourRequest } from "../lib/interpret";
+import { defaultRequest, type TourRequest } from "../../src/services/chat/schema";
 
 export const categories = [
   "dates", "count", "add-filter", "keep-state", "clear-filter", "change-dates", "noise", "lenient",

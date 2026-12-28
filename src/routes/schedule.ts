@@ -5,7 +5,7 @@ import { z } from "zod";
 import { db } from "../db";
 import { players, scheduleEntries, tournaments } from "../db/schema";
 import type { Env } from "../middleware/auth";
-import { tournamentFields } from "./tournaments";
+import { tournamentFields } from "../services/tournament-catalog"
 
 const statusSchema = z.enum(["Planned", "Registered", "Played"]);
 const idParam = z.object({ id: z.uuid() });
