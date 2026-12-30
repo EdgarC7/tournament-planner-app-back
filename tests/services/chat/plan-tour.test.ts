@@ -3,14 +3,14 @@ import { describe, it } from "node:test";
 
 import { PlanTourError, planTour } from "../../../src/services/chat/plan-tour";
 import type { Chat } from "../../../src/services/chat/llm";
-import { catalogLimit, defaultRequest, tourRequest, type TourRequest } from "../../../src/services/chat/schema";
+import { catalogLimit, tourRequest, type TourRequest } from "../../../src/services/chat/schema";
+import { savedTourRequest } from "../../fixtures/tour-request";
 // Type-only imports: they disappear at runtime, so the tests never open a database connection.
 import type { CatalogQuery, CatalogTournament } from "../../../src/services/tournament-catalog";
 
 // ---------- Helpers ----------
 
-// A request based on the default one, changing only what each test cares about.
-const request = (overrides: Partial<TourRequest> = {}): TourRequest => ({ ...defaultRequest, ...overrides });
+const request = (overrides: Partial<TourRequest> = {}): TourRequest => ({ ...savedTourRequest, ...overrides });
 
 // A fake tournament. Only the id and the dates matter for these tests.
 const tournament = (id: string, startDate: string, endDate: string): CatalogTournament => ({
@@ -49,7 +49,7 @@ function setup(options: { interpreted?: TourRequest; tournaments?: CatalogTourna
 
 const ids = (events: { id: string }[]) => events.map((e) => e.id);
 
-// The default request covers this range, so most messages end with it.
+// The saved request fixture covers this range, so most messages end with it.
 const range = "between 2027-02-01 and 2027-04-30";
 
 // ---------- Tests ----------
@@ -110,14 +110,21 @@ describe("planTour", () => {
   });
 
   describe("how the previous request is used", () => {
-    it("starts from the default request when there is no previous one", async () => {
-      const { deps, interpretCalls } = setup();
+    it("uses the injected date for the prompt and the one-year default range", async () => {
+      const today = new Date("2028-02-29T12:00:00Z");
+      const expected = request({ from: "2028-02-29", to: "2029-02-28" });
 
-      await planTour({ message: "clay tournaments" }, deps);
+      const result = await planTour({ message: "find tournaments" }, {
+        now: () => today,
+        chat: async (system, input) => {
+          assert.match(system, /Today's date is 2028-02-29\./);
+          assert.deepEqual(input, { question: "find tournaments", current: expected });
+          return JSON.stringify(expected);
+        },
+        findTournaments: async () => [],
+      });
 
-      assert.equal(interpretCalls.length, 1);
-      assert.equal(interpretCalls[0].question, "clay tournaments");
-      assert.deepEqual(interpretCalls[0].current, defaultRequest);
+      assert.deepEqual(result.request, expected);
     });
 
     it("gives the previous request to the interpreter as context", async () => {

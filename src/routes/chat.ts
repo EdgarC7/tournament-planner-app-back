@@ -5,6 +5,14 @@ import type { Env } from "../middleware/auth";
 import { PlanTourError, planTour, type PlanTourDeps } from "../services/chat/plan-tour";
 import { tourRequest } from "../services/chat/schema";
 
+/*
+  In case I wanna add the enum values in the object tourRequest, I can delete the lines 13 - 20
+  because the interpreter passes z.toJSONSchema(tourRequest) to the model, which will validate the values against the enum.
+  so the model will not be able to return a value that is not in the enum.
+  But that is possible because we only have the ITF circuit. 
+  In case I wanna add more circuits, I can add the enum values in the object tourRequest and the model will validate against them.
+*/
+
 const maxMessageLength = 500; // limits the tokens sent to the model
 const maxFilterLength = 50;
  

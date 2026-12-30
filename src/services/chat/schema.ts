@@ -1,7 +1,10 @@
 import { z } from "zod"; 
+//import { continentNames } from "../../scraper/itf/continents"
 
 export const catalogLimit = 200;
 
+// Maybe adding an enum so we can validate certain fields? [level, surface, continent]
+// If we add more circuits maybe not neccesary?
 export const tourRequest = z.object({
   from: z.iso.date(),
   to: z.iso.date(),
@@ -13,10 +16,22 @@ export const tourRequest = z.object({
 
 export type TourRequest = z.infer<typeof tourRequest>;
 
-export const defaultRequest: TourRequest = {
-  from: "2027-02-01", to: "2027-04-30", count: 4,
-  level: null, surface: null, continent: null,
-};
+export function createDefaultRequest(today: Date): TourRequest {
+  const end = new Date(today.getTime());
+  end.setUTCFullYear(end.getUTCFullYear() + 1);
+  if (end.getUTCMonth() !== today.getUTCMonth()) {
+    end.setUTCDate(0);
+  }
+
+  return {
+    from: today.toISOString().slice(0, 10),
+    to: end.toISOString().slice(0, 10),
+    count: 4,
+    level: null,
+    surface: null,
+    continent: null,
+  };
+}
 
 export const catalogResponse = z.object({
   data: z.array(z.object({

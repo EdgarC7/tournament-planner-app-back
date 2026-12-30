@@ -2,13 +2,13 @@ import { z } from "zod";
 import type { CatalogQuery, CatalogTournament } from "../tournament-catalog";
 import { interpretRequest } from "./interpret";
 import type { Chat } from "./llm";
-import { catalogLimit, defaultRequest, type TourRequest } from "./schema";
+import { catalogLimit, createDefaultRequest, type TourRequest } from "./schema";
 import { selectTour } from "./select-tour";
 
 export type PlanTourInput = {
   message: string;
   // Previous settings saved by the app and sent back. They must be validated before reaching
-  // this point (they come from the client). If missing, defaultRequest is used.
+  // this point (they come from the client).
   request?: TourRequest;
 };
 
@@ -17,6 +17,7 @@ export type PlanTourDeps = {
   findTournaments: (query: CatalogQuery) => Promise<CatalogTournament[]>;
   chat?: Chat; // if missing, interpretRequest uses createChat()
   interpret?: typeof interpretRequest;
+  now?: () => Date; // if missing, defaults to new Date()
 };
 
 export type PlanTourResult = {
@@ -41,12 +42,13 @@ export class PlanTourError extends Error {
 
 export async function planTour(input: PlanTourInput, deps: PlanTourDeps): Promise<PlanTourResult> {
   const interpret = deps.interpret ?? interpretRequest;
-  const current = input.request ?? defaultRequest;
+  const today = deps.now?.() ?? new Date();
+  const current = input.request ?? createDefaultRequest(today);
 
   // 1. Interpret: the only step that uses the model.
   let request: TourRequest;
   try {
-    request = await interpret(input.message, current, deps.chat);
+    request = await interpret(input.message, current, deps.chat, today);
   } catch (error) {
     // Invalid JSON or outside the schema: the model answered something unusable.
     if (error instanceof SyntaxError || error instanceof z.ZodError) {

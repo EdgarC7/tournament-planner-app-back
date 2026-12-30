@@ -4,18 +4,18 @@ import { createInterface } from "node:readline";
 import { errorMessage } from "../src/services/chat/http";
 import { createChat } from "../src/services/chat/llm";
 import { planTour } from "../src/services/chat/plan-tour";
-import { catalogLimit, defaultRequest } from "../src/services/chat/schema";
+import { catalogLimit, type TourRequest } from "../src/services/chat/schema";
 import { findTournaments } from "../src/services/tournament-catalog";
 
 async function main() {
   const chat = createChat();
 
-  let request = defaultRequest;
+  let request: TourRequest | undefined;
 
   const terminal = createInterface({ input: process.stdin, output: process.stdout, prompt: "> " });
   let terminalOpen = true;
   terminal.once("close", () => { terminalOpen = false; });
-  console.log("Ask for a tournament tour, or type `default tour` to search February through April 2027 directly. Type exit to quit.");
+  console.log("Ask for a tournament tour, or type `default tour` to search from today through one year from today. Type exit to quit.");
   if (process.stdin.isTTY) terminal.prompt();
   for await (const line of terminal) {
     const question = line.trim();
@@ -24,12 +24,12 @@ async function main() {
       try {
         const useDefaults = question.toLowerCase() === "default tour";
         const result = await planTour(
-          { message: question, request },
+          { message: question, request: useDefaults ? undefined : request },
           {
             findTournaments,
             chat,
             // "default tour" se salta el modelo y busca con la configuración por defecto
-            ...(useDefaults ? { interpret: async () => defaultRequest } : {}),
+            ...(useDefaults ? { interpret: async (_question, current) => current } : {}),
           },
         );
         request = result.request;

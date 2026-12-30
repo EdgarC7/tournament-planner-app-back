@@ -1,10 +1,10 @@
 import "dotenv/config";
 import { mkdir, writeFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
-import { cases, categories, type Case } from "./eval/cases";
+import { cases, categories, evaluationToday, type Case } from "./eval/cases";
 import { errorMessage } from "../src/services/chat/http";
 import { interpretRequest } from "../src/services/chat/interpret";
-import { defaultRequest, type TourRequest } from "../src/services/chat/schema";
+import { createDefaultRequest, type TourRequest } from "../src/services/chat/schema";
 
 type Mismatch = { field: string; expected: string | number | null; received: string | number | null };
 type Attempt = {
@@ -35,7 +35,7 @@ function findMismatches(test: Case, received: TourRequest): Mismatch[] {
 async function evaluate(test: Case, current: TourRequest, run: number): Promise<Attempt> {
   const start = performance.now();
   try {
-    const received = await interpretRequest(test.question, current);
+    const received = await interpretRequest(test.question, current, undefined, evaluationToday);
     const latencyMs = performance.now() - start;
     const mismatches = findMismatches(test, received);
     return { run, latencyMs, received, mismatches, passed: mismatches.length === 0 };
@@ -96,8 +96,10 @@ async function main() {
 
   const model = process.env.GEMINI_MODEL?.trim() || null;
   const timestamp = new Date().toISOString();
+  const today = evaluationToday.toISOString().slice(0, 10);
+  const defaultRequest = createDefaultRequest(evaluationToday);
   const results: CaseResult[] = [];
-  console.log(`Evaluating ${model ?? "(GEMINI_MODEL unset)"} on ${selected.length} cases, ${runs} run(s) per case.`);
+  console.log(`Evaluating ${model ?? "(GEMINI_MODEL unset)"} on ${selected.length} cases, ${runs} run(s) per case, with today set to ${today}.`);
   for (const test of selected) {
     const current = test.current ?? defaultRequest;
     const attempts: Attempt[] = [];
@@ -125,7 +127,7 @@ async function main() {
   const filename = `${filenameModel}-${timestamp}.json`;
   const directory = new URL("./eval/results/", import.meta.url);
   await mkdir(directory, { recursive: true });
-  await writeFile(new URL(`./${filename}`, directory), JSON.stringify({ model, timestamp, runs, summary, results }, null, 2) + "\n");
+  await writeFile(new URL(`./${filename}`, directory), JSON.stringify({ model, timestamp, today, runs, summary, results }, null, 2) + "\n");
   console.log(`Results written to scripts/eval/results/${filename}`);
 }
 

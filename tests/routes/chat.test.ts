@@ -5,7 +5,8 @@ import { HTTPException } from "hono/http-exception";
 
 import { createChatRoute } from "../../src/routes/chat";
 import type { PlanTourDeps } from "../../src/services/chat/plan-tour";
-import { defaultRequest, type TourRequest } from "../../src/services/chat/schema";
+import type { TourRequest } from "../../src/services/chat/schema";
+import { savedTourRequest } from "../fixtures/tour-request";
 // Type-only import: the tests never open a database connection.
 import type { CatalogTournament } from "../../src/services/tournament-catalog";
 
@@ -37,7 +38,7 @@ function app(overrides: Partial<PlanTourDeps> = {}) {
   server.route(
     "/api/chat",
     createChatRoute({
-      interpret: async () => ({ ...defaultRequest, count: 2 }),
+      interpret: async () => ({ ...savedTourRequest, count: 2 }),
       findTournaments: async () => [
         tournament("A", "2027-03-02", "2027-03-06"),
         tournament("B", "2027-03-10", "2027-03-14"),
@@ -63,7 +64,7 @@ describe("POST /api/chat", () => {
 
       assert.equal(res.status, 200);
       const json = (await res.json()) as { request: TourRequest; tournaments: { id: string }[]; candidateCount: number; message: string };
-      assert.deepEqual(json.request, { ...defaultRequest, count: 2 });
+      assert.deepEqual(json.request, { ...savedTourRequest, count: 2 });
       assert.deepEqual(json.tournaments.map((t) => t.id), ["A", "B"]);
       assert.equal(json.candidateCount, 2);
       assert.equal(json.message, "2 tournaments between 2027-02-01 and 2027-04-30.");
@@ -77,7 +78,7 @@ describe("POST /api/chat", () => {
           return current;
         },
       });
-      const previous = { ...defaultRequest, surface: "Clay" };
+      const previous = { ...savedTourRequest, surface: "Clay" };
 
       const res = await post(server, { message: "now in Europe", request: previous });
 
@@ -103,7 +104,7 @@ describe("POST /api/chat", () => {
     });
 
     it("returns 400 and names the field when the previous request is malformed", async () => {
-      const res = await post(app(), { message: "hi", request: { ...defaultRequest, from: "tomorrow" } });
+      const res = await post(app(), { message: "hi", request: { ...savedTourRequest, from: "tomorrow" } });
 
       assert.equal(res.status, 400);
       const json = (await res.json()) as { details: string[] };
@@ -111,7 +112,7 @@ describe("POST /api/chat", () => {
     });
 
     it("returns 400 when a filter in the previous request is too long", async () => {
-      const res = await post(app(), { message: "hi", request: { ...defaultRequest, surface: "x".repeat(51) } });
+      const res = await post(app(), { message: "hi", request: { ...savedTourRequest, surface: "x".repeat(51) } });
       assert.equal(res.status, 400);
     });
   });
@@ -119,7 +120,7 @@ describe("POST /api/chat", () => {
   describe("planning errors", () => {
     it("returns 400 with code invalid_range when the interpreted dates are reversed", async () => {
       const server = app({
-        interpret: async () => ({ ...defaultRequest, from: "2027-05-01", to: "2027-04-01" }),
+        interpret: async () => ({ ...savedTourRequest, from: "2027-05-01", to: "2027-04-01" }),
       });
 
       const res = await post(server, { message: "anything" });

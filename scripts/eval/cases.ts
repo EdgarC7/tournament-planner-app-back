@@ -1,4 +1,7 @@
-import { defaultRequest, type TourRequest } from "../../src/services/chat/schema";
+import { createDefaultRequest, type TourRequest } from "../../src/services/chat/schema";
+
+export const evaluationToday = new Date("2026-12-29T00:00:00Z");
+const defaultRequest = createDefaultRequest(evaluationToday);
 
 export const categories = [
   "dates", "count", "add-filter", "keep-state", "clear-filter", "change-dates", "noise", "lenient",
@@ -19,7 +22,7 @@ export const cases: Case[] = [
   { id: "d3", category: "dates", question: "tour from June 15 to July 15", expect: { from: "2027-06-15", to: "2027-07-15" } },
   { id: "d4", category: "dates", question: "tournaments in February", expect: { from: "2027-02-01", to: "2027-02-28" } },
   { id: "d5", category: "dates", question: "all of 2027", expect: { from: "2027-01-01", to: "2027-12-31" } },
-  { id: "c1", category: "count", question: "I want 6 tournaments", expect: { count: 6, from: "2027-02-01", to: "2027-04-30" } },
+  { id: "c1", category: "count", question: "I want 6 tournaments", expect: { count: 6, from: "2026-12-29", to: "2027-12-29" } },
   { id: "c2", category: "count", question: "now just 2 tournaments", expect: { count: 2 } },
   { id: "c3", category: "count", question: "three tournaments please", expect: { count: 3 } },
   { id: "a1", category: "add-filter", question: "clay court tournaments", expect: { surface: "Clay" } },

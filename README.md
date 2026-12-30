@@ -56,7 +56,7 @@ OLLAMA_MODEL='your-model:tag' npm run chat:tournaments
 
 Try “Plan a tour of four tournaments from February through April 2027”, then “Try March only” or “Only clay tournaments”. The CLI carries forward the previous dates, count, level, surface, and continent. Type `exit` to quit.
 
-If Ollama returns an empty answer, type `default tour` to query the catalog directly for up to four events from February through April 2027. This command uses only the backend API and works while Ollama is stopped.
+If Ollama returns an empty answer, type `default tour` to query the catalog directly for up to four events from today through one year from today. This command works while Ollama is stopped.
 
 The CLI reads up to 200 active tournaments that start in the requested window and selects up to the requested count without overlapping dates. Each tournament must start after the previous tournament ends. Ollama interprets each request and summarizes the selected itinerary. Set `TOURNAMENT_API_URL` or `OLLAMA_BASE_URL` if the services use ports other than 3000 and 11434.
 
